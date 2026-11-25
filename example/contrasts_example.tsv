@@ -1,0 +1,2 @@
+id	variable	reference	target	design
+DDX41_knockdown_vs_control_knockdown	treatment	control_knockdown	DDX41_knockdown	~ treatment
