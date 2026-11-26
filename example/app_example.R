@@ -7,7 +7,7 @@ library(ggplot2)
 # ====================
 COUNTS_FILE   <- "results_GSE168171/DGE_results/DDX41_knockdown_vs_control_knockdown/tables/normalized_counts.tsv"
 RESULTS_FILE  <- "results_GSE168171/DGE_results/DDX41_knockdown_vs_control_knockdown/tables/treatment_DDX41_knockdown_vs_control_knockdown_results.tsv"
-METADATA_FILE <- "samplesheet_GSE168171.tsv"
+METADATA_FILE <- "samplesheet.tsv"
 
 # ====================
 # DATA
@@ -34,11 +34,11 @@ if ("gene_name" %in% colnames(dge_results)){
 
 # Assign significance stars based on padj
 dge_results$significance <- ifelse(is.na(dge_results$padj) | dge_results$padj >= 0.05, "",
-                            ifelse(
-                              dge_results$padj < 0.001, "***",
-                              ifelse(dge_results$padj < 0.01,  "**", "*")
-                              )
-                            )
+                                   ifelse(
+                                     dge_results$padj < 0.001, "***",
+                                     ifelse(dge_results$padj < 0.01,  "**", "*")
+                                   )
+)
 
 # Sort genes by significance
 dge_results <- dge_results[order(dge_results$padj), ]
@@ -64,7 +64,7 @@ ui <- page_sidebar(
     # Checkbox to use log scale ----
     checkboxInput(
       inputId = "use_log",
-      label = "Use logarithmic scale",
+      label = "Use log2 scale",
       value = FALSE
     ),
     # Checkbox to see padj instead of stars ----
@@ -108,7 +108,10 @@ server <- function(input, output, session) {
     )
     
     # Base boxplot
-    p <- ggplot(plot_data, aes(x=condition, y=counts, fill = condition, color = condition)) +
+    p <- ggplot(plot_data, aes(x=condition, 
+                               y = if (isTRUE(input$use_log)) counts + 1 else counts, 
+                               fill = condition, 
+                               color = condition)) +
       geom_boxplot(alpha = 0.5) + 
       geom_point(size=2) + # Samples
       scale_fill_manual(values = c("#F58B0A", "#A662F8")) +
@@ -123,18 +126,18 @@ server <- function(input, output, session) {
       labs(
         title = paste("Expression of gen:", gen_label),
         x = "Condition",
-        y = "Normalized counts",
+        y = if (isTRUE(input$use_log)) "log2(normalized counts + 1)" else "Normalized counts",
         # Hide star legend when exact padj is displayed
         caption = if (isTRUE(input$show_padj)) NULL 
         else "Significance: * padj < 0.05  |  ** padj < 0.01  |  *** padj < 0.001"
       )
-  
+    
     # If the gene is differentially expressed, add label
     if (gene_stats$significance !=  ""){
-      max_y <- max(plot_data$counts, na.rm = TRUE)
-      
+      max_y <- max(if (isTRUE(input$use_log)) plot_data$counts + 1 else plot_data$counts, 
+                   na.rm = TRUE)
       # Set annotation heights by the scale ---------------
-        # log10 scale
+      # log10 scale
       if (isTRUE(input$use_log)) {
         y_pos   <- max_y * 1.25 # Horizontal line
         text_y  <- max_y * 1.42 # Label
@@ -147,7 +150,7 @@ server <- function(input, output, session) {
       }
       
       # Label ------------------------------------
-        # padj
+      # padj
       sig_label <- if (isTRUE(input$show_padj)) {
         paste0("padj = ", formatC(gene_stats$padj,
                                   format = "e",
@@ -173,9 +176,14 @@ server <- function(input, output, session) {
         expand_limits(y = limit_y)
     }
     
-    # Apply log10 transformation --------------------------
-    if (input$use_log) p <- p + scale_y_log10()
-    
+    # Apply log2 transformation --------------------------
+    if (isTRUE(input$use_log)) {
+      p <- p + scale_y_continuous(
+        trans  = "log2",
+        breaks = 2^(0:20),
+        labels = function(x) log2(x)
+      )
+    }
     # Final plot
     p
   })
