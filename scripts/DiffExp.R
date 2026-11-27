@@ -208,7 +208,7 @@ dds <- DESeqDataSetFromMatrix(
 )
 
 # Aplicar el filtro 'min_counts'
-#dds <- dds[rowSums(counts(dds)) >= min_count, ]
+dds <- dds[rowSums(counts(dds)) >= min_count, ]
 
 # 4. Generar el objeto DESeq
 cat("[3/6] Normalizar con 'median of ratios' y estimar la dispersión...\n")

@@ -11,5 +11,5 @@ gtf: '/home/martarodrigo/RNAseq/genomas/Homo_sapiens/Homo_sapiens.GRCh38.116.gtf
 # Parámetros de expresión diferencial (DESeq2 - criterios del estudio: FDR < 1%)
 design: "~ treatment"
 padj: 0.01
-lfc: 1.0
-min_count: 10
+lfc: 0.0
+min_count: 0

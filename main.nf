@@ -1,7 +1,7 @@
 // Importar procesos
 include { FastQC; MultiQC; FastP } from './modules/QualityControl.nf'
 include { HISAT2_Align; FeatureCounts } from './modules/AlignmentCounts.nf'
-include { DiffExp } from './modules/DifferentialExpression.nf'
+include { DEGA } from './modules/DifferentialExpression.nf'
 
 // Parámetros configurables del workflow.
 params {
@@ -86,7 +86,7 @@ workflow {
         hisat2_summary = HISAT2_Align.out.summaries
         counts = FeatureCounts.out.counts
         counts_summary = FeatureCounts.out.summary
-        de_results = DiffExp.out.results
+        de_results = DEGA.out.results
 }
 
 // Define los directorios de publicación y copia los resultados a ellos.

@@ -1,5 +1,5 @@
 // Análisis de expresión diferencial con DESeq2.
-process DiffExp {
+process DEGA {
 
     tag "${id}" // Nombre de la variable con la que se contrasta
 
