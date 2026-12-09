@@ -19,7 +19,7 @@ The pipeline do the following steps:
 4. Gene interactive exploration (`examples/app_example.R`)
    - Cusutomizable **R/Shinny** graphical interface to visualize specific gene, change the linear scale into logarithmic and siaplay statistical significance on boxplots.
   
-## Repository structure (recommended)
+## Repository structure
 ```text
 rnaseq-nextflow-pipeline
 ├── main.nf                     # Main Nextflow workflow
