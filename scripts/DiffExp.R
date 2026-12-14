@@ -277,7 +277,7 @@ if (!is.null(gtf_file) && file.exists(gtf_file)) {
 write.table(res_df, file.path(dir_tables, paste0(contrast_name, "_results.tsv")),
             sep = "\t", quote = FALSE, row.names = FALSE)
 
-# Extraemos DEGs significativos (padj < 0.05 && |lfc| > 1)
+# Extraemos DEGs significativos
 significant_genes <- res_df[!is.na(res_df$padj) & res_df$padj < padj_cutoff & abs(res_df$log2FoldChange) >= lfc_cutoff, ]
 significant_genes <- significant_genes[order(significant_genes$padj), ]
 write.table(significant_genes, file.path(dir_tables, paste0(contrast_name, "_significant_DEGs.tsv")),
@@ -286,73 +286,76 @@ write.table(significant_genes, file.path(dir_tables, paste0(contrast_name, "_sig
 cat(sprintf("[RESUMEN] DEGs significativos encontrados: %d (padj < %.2f, |log2FC| >= %.2f)\n",
             nrow(significant_genes), padj_cutoff, lfc_cutoff))
 
-# 6. Volcano  plot
+# 6. Volcano plot
 cat("[5/6] Generando un Volcano Plot...\n")
 
-# Creamos la columna "Type" para establecer a que grupo pertenece cada gen
-res$Type <- "NONE" # Serán los genes no significativos
-# Reasignamos para crear 2 grupos de genes significativos en función de su lfc
-res$Type[!is.na(res$padj) & res$padj < padj_cutoff & res$log2FoldChange < -lfc_cutoff] <- "DOWN" #(lfc < -1)
-res$Type[!is.na(res$padj) & res$padj < padj_cutoff & res$log2FoldChange > lfc_cutoff]  <- "UP" #(lfc > 1)
-# Asignamos colores
-cols <- c("NONE" = "#474657", "DOWN" = "#157ded", "UP" = "#f2800f")
+volcano_df <- as.data.frame(res)
+volcano_df <- volcano_df[!is.na(volcano_df$log2FoldChange) & !is.na(volcano_df$padj), ]
 
-volcano_plot <- ggplot(res, aes(x = log2FoldChange, y = -log10(padj), color = Type)) +
-  scale_colour_manual(values = cols) +
-  geom_point(size = 1.2, alpha = 0.75, na.rm = TRUE) +
+# Evitar -log10(0) = Inf acotando padj mínimo a 1e-300
+volcano_df$padj_capped <- pmax(volcano_df$padj, 1e-300)
+
+volcano_df$Type <- "NONE"
+volcano_df$Type[volcano_df$padj < padj_cutoff & volcano_df$log2FoldChange <= -lfc_cutoff] <- "DOWN"
+volcano_df$Type[volcano_df$padj < padj_cutoff & volcano_df$log2FoldChange >=  lfc_cutoff] <- "UP"
+volcano_df$Type <- factor(volcano_df$Type, levels = c("DOWN", "NONE", "UP"))
+
+cols <- c("DOWN" = "#157ded", "NONE" = "#9e9e9e", "UP" = "#f2800f")
+
+volcano_plot <- ggplot(volcano_df, aes(x = log2FoldChange, y = -log10(padj_capped), color = Type)) +
+  geom_point(size = 1.2, alpha = 0.75) +
+  scale_colour_manual(
+    values = cols,
+    labels = c("DOWN" = "Downregulated", "NONE" = "Not significant", "UP" = "Upregulated")
+  ) +
+  geom_hline(yintercept = -log10(padj_cutoff), colour = "red4", linetype = "dashed") +
+  geom_vline(xintercept = c(-lfc_cutoff, lfc_cutoff), colour = "#474657", linetype = "dashed") +
   theme_bw(base_size = 14) +
   theme(
     panel.grid.major = element_blank(),
     panel.grid.minor = element_blank(),
-    plot.title       = element_text(hjust = 0.5)
+    plot.title       = element_text(hjust = 0.5),
+    legend.title     = element_blank()
   ) +
-  xlab(expression(log[2]("Fold Change"))) + 
+  xlab(expression(log[2]("Fold Change"))) +
   ylab(expression(-log[10]("padj"))) +
-  geom_hline(yintercept = -log10(padj_cutoff), colour = "red4", linetype = "dashed") + 
-  geom_vline(xintercept = c(-lfc_cutoff, lfc_cutoff), colour = "#474657", linetype = "dashed") +
   ggtitle(paste("Volcano Plot:", target_level, "vs", ref_level))
 
 ggsave(file.path(dir_plots, "volcano_plot.png"), plot = volcano_plot, width = 7, height = 6, dpi = 300)
 
 
-# 7. Principal Component Analysis (PCA)
+# 7. Principal Component Analysis (PCA) filtrado a los 2 grupos del contraste
 cat("[6/6] Generando Análisis de Componentes Principales (PCA)...\n")
 
-# Extraemos cuentas normalizadas como matriz
-norm_matrix <- counts(dds_normalized, normalized = TRUE)
+# Filtrar muestras para incluir únicamente ref_level y target_level del contraste actual
+samples_contrast <- rownames(metadata)[metadata[[contrast_var]] %in% c(ref_level, target_level)]
+metadata_sub     <- metadata[samples_contrast, , drop = FALSE]
+norm_matrix      <- counts(dds_normalized, normalized = TRUE)[, samples_contrast, drop = FALSE]
 
-# Filtramos genes con varianza cero para evitar divisiones por cero en scale() y errores en prcomp()
+# Filtrar genes con varianza cero en este subconjunto
 norm_matrix_filtered <- norm_matrix[apply(norm_matrix, 1, var) > 0, ]
 
-# Transponemos primero para tener (muestras x genes) y luego escalamos las columnas (genes)
-# Esto deja la matriz en tamaño: 7 muestras x 2000 genes
 scaled_data <- scale(t(norm_matrix_filtered))
-
-# Ejecutamos el PCA sobre las 7 muestras
 pca <- prcomp(scaled_data)
-
-# Porcentaje de varianza explicada
 percentVar <- round(100 * pca$sdev^2 / sum(pca$sdev^2))
 
-# Ahora pca$x tiene exactamente 7 filas (una por cada muestra)
 pca_data <- data.frame(
-  PC1       = pca$x[, 1], 
-  PC2       = pca$x[, 2], 
-  condition = metadata[[contrast_var]],
-  name      = rownames(metadata)
+  PC1       = pca$x[, 1],
+  PC2       = pca$x[, 2],
+  condition = droplevels(metadata_sub[[contrast_var]]),
+  name      = rownames(metadata_sub)
 )
 
 pca_plot <- ggplot(pca_data, aes(x = PC1, y = PC2, color = condition, label = name)) +
   geom_point(size = 3) +
-  geom_text_repel(max.overlaps = 10) + # To label the samples
-  xlab(paste0("PC1: ", percentVar[1], "% varianza")) +
-  ylab(paste0("PC2: ", percentVar[2], "% varianza")) +
-  ggtitle(paste("PCA - Grupos por:", contrast_var)) +
+  geom_text_repel(max.overlaps = 15) +
+  xlab(paste0("PC1: ", percentVar[1], "% variance")) +
+  ylab(paste0("PC2: ", percentVar[2], "% variance")) +
+  ggtitle(paste("PCA:", target_level, "vs", ref_level)) +
   theme_minimal() +
   theme(
     legend.title = element_blank(),
-    plot.title   = element_text(hjust = 0.5)
+    plot.title   = element_blank()
   )
 
-# Guardar PCA Plot
 ggsave(file.path(dir_plots, "pca_plot.png"), plot = pca_plot, width = 7, height = 6, dpi = 300)
