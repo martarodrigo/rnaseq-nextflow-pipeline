@@ -4,7 +4,7 @@ process DEGA {
     tag "${id}" // Nombre de la variable con la que se contrasta
 
     // Entorno para ejecutar el script .R
-    conda "conda-forge::r-base conda-forge::r-ggplot2 conda-forge::r-ggrepel bioconda::bioconductor-deseq2"
+    conda "conda-forge::r-base=4.5 conda-forge::r-ggplot2 conda-forge::r-ggrepel bioconda::bioconductor-deseq2=1.50.2"
 
     input:
         path(script) // DiffExp.R

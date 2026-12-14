@@ -33,7 +33,7 @@ process HISAT2_Align {
 // Cuentas
 process FeatureCounts {
 
-    conda "bioconda::subread"
+    conda "bioconda::subread=2.1.1"
 
     input:
         path(bams) // Archivos bam
