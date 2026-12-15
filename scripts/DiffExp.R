@@ -323,39 +323,26 @@ volcano_plot <- ggplot(volcano_df, aes(x = log2FoldChange, y = -log10(padj_cappe
 
 ggsave(file.path(dir_plots, "volcano_plot.png"), plot = volcano_plot, width = 7, height = 6, dpi = 300)
 
+# 7. Principal Component Analysis (PCA) global (todas las muestras)
+cat("[6/6] Generando Análisis de Componentes Principales (PCA) global...\n")
 
-# 7. Principal Component Analysis (PCA) filtrado a los 2 grupos del contraste
-cat("[6/6] Generando Análisis de Componentes Principales (PCA)...\n")
+# Transformación estabilizadora de varianza (estándar de DESeq2 para PCA)
+vsd <- vst(dds_normalized, blind = FALSE)
 
-# Filtrar muestras para incluir únicamente ref_level y target_level del contraste actual
-samples_contrast <- rownames(metadata)[metadata[[contrast_var]] %in% c(ref_level, target_level)]
-metadata_sub     <- metadata[samples_contrast, , drop = FALSE]
-norm_matrix      <- counts(dds_normalized, normalized = TRUE)[, samples_contrast, drop = FALSE]
+# Extraer datos de PCA usando los top 500 genes más variables
+pca_data <- plotPCA(vsd, intgroup = contrast_var, returnData = TRUE)
+percentVar <- round(100 * attr(pca_data, "percentVar"))
 
-# Filtrar genes con varianza cero en este subconjunto
-norm_matrix_filtered <- norm_matrix[apply(norm_matrix, 1, var) > 0, ]
-
-scaled_data <- scale(t(norm_matrix_filtered))
-pca <- prcomp(scaled_data)
-percentVar <- round(100 * pca$sdev^2 / sum(pca$sdev^2))
-
-pca_data <- data.frame(
-  PC1       = pca$x[, 1],
-  PC2       = pca$x[, 2],
-  condition = droplevels(metadata_sub[[contrast_var]]),
-  name      = rownames(metadata_sub)
-)
-
-pca_plot <- ggplot(pca_data, aes(x = PC1, y = PC2, color = condition, label = name)) +
-  geom_point(size = 3) +
-  geom_text_repel(max.overlaps = 15) +
+pca_plot <- ggplot(pca_data, aes(x = PC1, y = PC2, color = .data[[contrast_var]], label = name)) +
+  geom_point(size = 3.5, alpha = 0.9) +
+  geom_text_repel(max.overlaps = 20, show.legend = FALSE) +
   xlab(paste0("PC1: ", percentVar[1], "% variance")) +
   ylab(paste0("PC2: ", percentVar[2], "% variance")) +
-  ggtitle(paste("PCA:", target_level, "vs", ref_level)) +
-  theme_minimal() +
+  ggtitle(paste("Global PCA -", contrast_var)) +
+  theme_bw(base_size = 13) +
   theme(
     legend.title = element_blank(),
-    plot.title   = element_blank()
+    plot.title   = element_text(hjust = 0.5)
   )
 
-ggsave(file.path(dir_plots, "pca_plot.png"), plot = pca_plot, width = 7, height = 6, dpi = 300)
+ggsave(file.path(dir_plots, "pca_plot_global.png"), plot = pca_plot, width = 7.5, height = 6, dpi = 300)
