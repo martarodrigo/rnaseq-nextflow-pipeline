@@ -292,8 +292,12 @@ cat(sprintf("[RESUMEN] DEGs significativos encontrados: %d (padj < %.2f, |log2FC
 # 6. Volcano plot
 cat("[5/6] Generando un Volcano Plot...\n")
 
-volcano_df <- as.data.frame(res)
-volcano_df <- volcano_df[!is.na(volcano_df$log2FoldChange) & !is.na(volcano_df$padj), ]
+volcano_df <- res_df
+volcano_df$label_name <- if ("gene_name" %in% colnames(volcano_df) && any(volcano_df$gene_name != "")) {
+  ifelse(volcano_df$gene_name != "", volcano_df$gene_name, volcano_df$gene)
+} else {
+  volcano_df$gene
+}
 
 # Evitar -log10(0) = Inf acotando padj mínimo a 1e-300
 volcano_df$padj_capped <- pmax(volcano_df$padj, 1e-300)
@@ -303,10 +307,15 @@ volcano_df$Type[volcano_df$padj < padj_cutoff & volcano_df$log2FoldChange <= -lf
 volcano_df$Type[volcano_df$padj < padj_cutoff & volcano_df$log2FoldChange >=  lfc_cutoff] <- "UP"
 volcano_df$Type <- factor(volcano_df$Type, levels = c("DOWN", "NONE", "UP"))
 
+# Seleccionar los 15 genes significativos con menor padj
+sig_df <- volcano_df[volcano_df$Type != "NONE", ]
+top_genes <- head(sig_df[order(sig_df$padj), ], 15)
+
 cols <- c("DOWN" = "#157ded", "NONE" = "#9e9e9e", "UP" = "#f2800f")
 
 volcano_plot <- ggplot(volcano_df, aes(x = log2FoldChange, y = -log10(padj_capped), color = Type)) +
   geom_point(size = 1.2, alpha = 0.75) +
+  geom_text_repel(data = top_genes, aes(label = label_name), size = 3.5, max.overlaps = 20, show.legend = FALSE) +
   scale_colour_manual(
     values = cols,
     labels = c("DOWN" = "Downregulated", "NONE" = "Not significant", "UP" = "Upregulated")
