@@ -274,11 +274,14 @@ if (!is.null(gtf_file) && file.exists(gtf_file)) {
   )
 }
 
+# Filtrar filas con NA en log2FoldChange o padj antes de guardar resultados completos
+res_df <- res_df[!is.na(res_df$log2FoldChange) & !is.na(res_df$padj), ]
+
 write.table(res_df, file.path(dir_tables, paste0(contrast_name, "_results.tsv")),
             sep = "\t", quote = FALSE, row.names = FALSE)
 
-# Extraemos DEGs significativos
-significant_genes <- res_df[!is.na(res_df$padj) & res_df$padj < padj_cutoff & abs(res_df$log2FoldChange) >= lfc_cutoff, ]
+# Extraemos DEGs significativos 
+significant_genes <- res_df[res_df$padj < padj_cutoff & abs(res_df$log2FoldChange) >= lfc_cutoff, ]
 significant_genes <- significant_genes[order(significant_genes$padj), ]
 write.table(significant_genes, file.path(dir_tables, paste0(contrast_name, "_significant_DEGs.tsv")),
             sep = "\t", quote = FALSE, row.names = FALSE)
