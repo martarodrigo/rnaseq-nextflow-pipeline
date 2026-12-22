@@ -30,15 +30,16 @@ rnaseq-nextflow-pipeline
 │   └── DifferentialExpression.nf
 ├── scripts/                    # Standalone R scripts invoked by the pipeline
 │   └── DiffExp.R
-├── example/                    # Templates to set up a new project
+├── downstream/                 # Optional post-DESeq2 scripts (run manually)
+│   ├── TFEA_enrichment.R       # Transcription factor enrichment (TFEA.ChIP)
+│   └── shiny_app.R             # Interactive Shiny app for exploring DGE results
+├── example/                    # Input templates to set up a new project
 │   ├── params_example.yml
 │   ├── samplesheet_example.tsv
-│   ├── contrasts_example.tsv
-│   └── app_example.R
+│   └── contrasts_example.tsv
 ├── .gitignore
 └── README.md
 ```
-
 ## Reference genomes
 
 For the analysis it will be needed the specie reference genome, the aligment index and the annotations. 
