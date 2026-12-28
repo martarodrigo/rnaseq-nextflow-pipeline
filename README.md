@@ -35,7 +35,7 @@ rnaseq-nextflow-pipeline
 ├── downstream/                 # Optional post-DESeq2 scripts (run manually)
 │   ├── TFEA_enrichment.R       # Transcription factor enrichment (TFEA.ChIP)
 │   └── shiny_app.R             # Interactive Shiny app for exploring DGE results
-├── example/                    # Input templates to set up a new project
+├── examples/                    # Input templates to set up a new project
 │   ├── params_example.yml
 │   ├── samplesheet_example.tsv
 │   └── contrasts_example.tsv

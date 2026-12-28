@@ -1,0 +1,10 @@
+sample	replicate	Condition
+sample_01	1	control
+sample_02	2	control
+sample_03	3	control
+sample_04	1	treatment_1
+sample_05	2	treatment_1
+sample_06	3	treatment_1
+sample_07	1	treatment_2
+sample_08	2	treatment_2
+sample_09	3	treatment_2
