@@ -12,7 +12,7 @@ params {
     design: String = '~ condition' // Fórmula del modelo (por defecto para todos los contrastes)
     padj: Float = 0.05 // Umbral de p-valor ajustado
     lfc: Float = 1.0 // Umbral de |log2FoldChange|
-    min_count: Integer = 10 // Mínimo de cuentas (suma de todas las muestras) para conservar un gen
+    min_count: Integer = 10 // Mínimo de cuentas requeridas en al menos 3 muestras para conservar un gen
     index: String     = null // Directorio con genoma indexado de la especie (obligatorio)
     gtf: String       = null // Anotaciones del genoma de referencia (obligatorio)
 }
