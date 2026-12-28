@@ -116,7 +116,7 @@ Open `TFEA_my_study.R` and update the user-configurable parameters at the top of
 input_file <- "results/DGE_results/<contrast_id>/tables/<contrast_id>_results.tsv"
 output_dir <- "results/DGE_results/<contrast_id>/TFEA"
 species    <- "mouse"  # "mouse" (converts to human orthologs) or "human"
-top_n_tf   <- 10       # Number of top TFs to display in lollipop plots
+top_n_tf   <- 10       # Number of top TFs to display
 ```
 Run the script from R/RStudio or via the terminal:
 
