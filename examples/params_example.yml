@@ -9,7 +9,7 @@ index: "path/to/genome/hisat2/genome"
 gtf: "path/to/genome/annotation.gtf.gz"
 
 # Differential expression parameters (DESeq2)
-design: "~ your_condition_column"
+design: "~ Condition"
 padj: 0.05
 lfc: 1
 min_count: 15
